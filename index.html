@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎨 AI 图片生成器</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .container {
+      background: rgba(255,255,255,0.08);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 24px;
+      padding: 40px;
+      max-width: 640px;
+      width: 100%;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    }
+    h1 { color: #fff; text-align: center; margin-bottom: 8px; font-size: 1.8em; }
+    .subtitle { color: rgba(255,255,255,0.5); text-align: center; margin-bottom: 32px; font-size: 0.9em; }
+    .form-group { margin-bottom: 20px; }
+    label { color: rgba(255,255,255,0.7); font-size: 0.85em; display: block; margin-bottom: 8px; }
+    textarea {
+      width: 100%; padding: 14px 16px; border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.07);
+      color: #fff; font-size: 15px; resize: vertical; min-height: 100px;
+      transition: border-color 0.2s;
+    }
+    textarea:focus { outline: none; border-color: #a78bfa; }
+    .row { display: flex; gap: 16px; margin-bottom: 20px; }
+    .col { flex: 1; }
+    select, input[type="number"] {
+      width: 100%; padding: 10px 14px; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.07);
+      color: #fff; font-size: 14px;
+    }
+    select option { background: #1a1a2e; }
+    .btn {
+      width: 100%; padding: 14px; border: none; border-radius: 12px;
+      font-size: 16px; font-weight: 600; cursor: pointer;
+      background: linear-gradient(135deg, #7c3aed, #a78bfa);
+      color: #fff; transition: all 0.2s; margin-bottom: 12px;
+    }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(124,58,237,0.4); }
+    .btn:active { transform: translateY(0); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+    .btn-reset {
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15);
+    }
+    .result-area { margin-top: 24px; }
+    .placeholder {
+      border: 2px dashed rgba(255,255,255,0.15); border-radius: 16px;
+      padding: 60px 20px; text-align: center; color: rgba(255,255,255,0.35);
+    }
+    .placeholder-icon { font-size: 3em; margin-bottom: 12px; }
+    #resultImg {
+      width: 100%; border-radius: 16px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+      animation: fadeIn 0.4s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: scale(1); } }
+    .status { color: rgba(255,255,255,0.5); font-size: 0.85em; margin-top: 10px; text-align: center; }
+    .prompt-preview {
+      background: rgba(255,255,255,0.05); border-radius: 10px;
+      padding: 10px 14px; margin-top: 12px; font-size: 0.8em;
+      color: rgba(255,255,255,0.5); word-break: break-all;
+    }
+    .tips {
+      background: rgba(124,58,237,0.15); border: 1px solid rgba(124,58,237,0.3);
+      border-radius: 12px; padding: 14px; margin-top: 20px;
+      color: rgba(255,255,255,0.7); font-size: 0.85em; line-height: 1.6;
+    }
+    .tips strong { color: #a78bfa; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>🎨 AI 图片生成器</h1>
+  <p class="subtitle">Powered by Pollinations.ai · 零门槛免费使用</p>
+
+  <div class="form-group">
+    <label>✨ 描述你想要的图片（英文效果更佳）</label>
+    <textarea id="promptInput" placeholder="例如：A majestic dragon flying over a sunset ocean, digital art, highly detailed"></textarea>
+  </div>
+
+  <div class="row">
+    <div class="col">
+      <label>📐 尺寸</label>
+      <select id="sizeSelect">
+        <option value="1:1">1:1 正方形 (1024×1024)</option>
+        <option value="16:9">16:9 宽屏 (1280×720)</option>
+        <option value="9:16" selected>9:16 竖版 (768×1366)</option>
+        <option value="3:2">3:2 横版 (1152×768)</option>
+      </select>
+    </div>
+    <div class="col">
+      <label>🎲 随机种子</label>
+      <input type="number" id="seedInput" placeholder="留空则随机" min="0">
+    </div>
+  </div>
+
+  <button class="btn" id="generateBtn" onclick="generateImage()">🚀 生成图片</button>
+  <button class="btn btn-reset" onclick="clearResult()">🗑️ 清空</button>
+
+  <div class="result-area">
+    <div class="placeholder" id="placeholder">
+      <div class="placeholder-icon">🖼️</div>
+      <div>图片将在这里展示</div>
+    </div>
+    <img id="resultImg" style="display:none;" alt="生成的图片">
+    <div class="prompt-preview" id="promptPreview" style="display:none;"></div>
+  </div>
+
+  <div class="status" id="statusText"></div>
+
+  <div class="tips">
+    <strong>💡 提示词技巧：</strong><br>
+    · 越具体越好：包含主体、风格、光线、情绪等细节<br>
+    · 英文描述效果更稳定，中文描述也可尝试<br>
+    · 可以指定艺术家风格，如 "in the style of Studio Ghibli"<br>
+    · 可叠加材质，如 "oil painting", "watercolor", "3D render"
+  </div>
+</div>
+
+<script>
+const API_BASE = 'https://image.pollinations.ai';
+
+function getSizeWH(ratio) {
+  const map = {
+    '1:1':   [1024, 1024],
+    '16:9':  [1280, 720],
+    '9:16':  [768,  1366],
+    '3:2':   [1152, 768]
+  };
+  return map[ratio] || [1024, 1024];
+}
+
+function encodePrompt(prompt) {
+  return encodeURIComponent(prompt.trim());
+}
+
+async function generateImage() {
+  const prompt = document.getElementById('promptInput').value.trim();
+  if (!prompt) { alert('请先输入图片描述！'); return; }
+
+  const btn = document.getElementById('generateBtn');
+  const placeholder = document.getElementById('placeholder');
+  const resultImg = document.getElementById('resultImg');
+  const statusText = document.getElementById('statusText');
+  const promptPreview = document.getElementById('promptPreview');
+
+  btn.disabled = true;
+  btn.textContent = '⏳ 正在生成中...';
+  placeholder.style.display = 'none';
+  resultImg.style.display = 'none';
+  statusText.textContent = '🌱 正在调用 AI 模型生成图片，请稍候...';
+
+  const ratio = document.getElementById('sizeSelect').value;
+  const seed = document.getElementById('seedInput').value;
+  const [width, height] = getSizeWH(ratio);
+
+  const encodedPrompt = encodePrompt(prompt);
+  let url = `${API_BASE}/prompt/${encodedPrompt}?width=${width}&height=${height}&nologo=true`;
+  if (seed) url += `&seed=${seed}`;
+
+  // Preload to track loading state
+  const img = new Image();
+  img.onload = () => {
+    resultImg.src = img.src;
+    resultImg.style.display = 'block';
+    promptPreview.style.display = 'block';
+    promptPreview.textContent = `Prompt: ${prompt}`;
+    statusText.textContent = '✅ 图片生成成功！长按图片可保存到本地';
+    btn.disabled = false;
+    btn.textContent = '🚀 生成图片';
+  };
+  img.onerror = () => {
+    statusText.textContent = '❌ 生成失败，请检查网络或稍后重试';
+    placeholder.style.display = 'flex';
+    btn.disabled = false;
+    btn.textContent = '🚀 生成图片';
+  };
+  img.src = url;
+
+  // Fallback status after 8s
+  setTimeout(() => {
+    if (btn.disabled) {
+      statusText.textContent = '⏳ 仍在生成中（AI模型需要一些时间，请耐心等待）...';
+    }
+  }, 8000);
+}
+
+function clearResult() {
+  document.getElementById('promptInput').value = '';
+  document.getElementById('seedInput').value = '';
+  document.getElementById('resultImg').style.display = 'none';
+  document.getElementById('placeholder').style.display = 'flex';
+  document.getElementById('statusText').textContent = '';
+  document.getElementById('promptPreview').style.display = 'none';
+}
+</script>
+</body>
+</html>
